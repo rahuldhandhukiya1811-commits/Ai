@@ -1,0 +1,40 @@
+version: "3.9"
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+
+  api:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file: .env
+    volumes:
+      - ./uploads:/app/uploads
+      - ./outputs:/app/outputs
+      - /opt/Wav2Lip:/opt/Wav2Lip   # mount Wav2Lip repo
+    depends_on:
+      - redis
+    command: node src/server.js
+
+  worker:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./uploads:/app/uploads
+      - ./outputs:/app/outputs
+      - /opt/Wav2Lip:/opt/Wav2Lip
+    depends_on:
+      - redis
+    command: node src/worker.js
+
+volumes:
+  redis_data:
